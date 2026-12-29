@@ -32,7 +32,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$archive = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create, $false); " ^
   "try { " ^
   "  $stagePrefixLen = $stage.Length + 1; " ^
-  "  $files = Get-ChildItem -Path $stage -Recurse -File; " ^
+  "  $files = Get-ChildItem -Path $stage -Recurse -File | Where-Object { $_.FullName -notmatch '\\high(\\|$)' }; " ^
   "  foreach ($f in $files) { " ^
   "    $entryName = $f.FullName.Substring($stagePrefixLen) -replace '\\', '/'; " ^
   "    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $f.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null; " ^

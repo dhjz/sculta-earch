@@ -1,0 +1,39 @@
+# 领航员国际空间站 — 外环大型对接与观测指挥舱群 (rim_command_pods)
+# 参考 地球.png 在巨环外缘突出的大型非对称重型坞舱与观测穹顶 (4 处重点锚点)
+
+R_RIM = 25.0
+
+# 1. 重型对接坞舱原型（挂载在 120° 和 300°）
+_dock_main = box(3.4, 5.2, 3.8) | bevel("all", 0.22, segs=1) | move(R_RIM + 0.5, 0, 0)
+_dock_wing_t = box(2.4, 3.6, 0.55) | move(R_RIM + 1.1, 0, 2.08)
+_dock_wing_b = box(2.4, 3.6, 0.55) | move(R_RIM + 1.1, 0, -2.08)
+_dock_port = cyl(1.05, 1.1, segs=16, axis=x) | move(R_RIM + 2.55, 0, 0)
+_dock_frame = add([_dock_main, _dock_wing_t, _dock_wing_b, _dock_port]) | mat("hull_white", color=(0.72, 0.77, 0.84), metallic=0.60, roughness=0.38)
+
+_dock_glass = cyl(0.72, 0.25, segs=16, axis=x) | move(R_RIM + 3.05, 0, 0) | mat("glass_cupola", color=(0.55, 0.78, 0.96), metallic=0.2, roughness=0.10)
+_dock_bay = box(1.2, 2.8, 1.65) | move(R_RIM + 1.85, 0, 0) | mat("dark_steel", color=(0.25, 0.30, 0.37), metallic=0.84, roughness=0.42)
+_dock_light = box(0.22, 3.4, 0.22) | move(R_RIM + 2.25, 0, 1.95) | mat("viewport_window", color=(0.90, 0.95, 1.0), emissive=(1.0, 0.86, 0.65), roughness=0.2)
+
+_d_rots = [(0, 0, 125.0), (0, 0, 305.0)]
+_d_z = [(0, 0, 0), (0, 0, 0)]
+dock_hulls = inst(_dock_frame, at=_d_z, rot=_d_rots, group="rim_pods/docking", name="dock_hull")
+dock_glass = inst(_dock_glass, at=_d_z, rot=_d_rots, group="rim_pods/docking_glass", name="dock_glass")
+dock_bays  = inst(_dock_bay, at=_d_z, rot=_d_rots, group="rim_pods/docking_bays", name="dock_bay")
+dock_lights = inst(_dock_light, at=_d_z, rot=_d_rots, group="rim_pods/docking_lights", name="dock_light")
+
+# 2. 深空观测/雷达指挥塔原型（挂载在 35° 和 215°）
+_obs_base = box(2.8, 4.0, 4.4) | bevel("all", 0.18, segs=1) | move(R_RIM + 0.2, 0, 0) | mat("hull_armor", color=(0.62, 0.67, 0.74), metallic=0.72, roughness=0.40)
+_obs_dome = sphere(1.32, segs=20, rings=14) | move(R_RIM + 1.35, 0, 0) | smooth(40) | mat("glass_cupola", color=(0.58, 0.80, 0.98), metallic=0.2, roughness=0.10)
+_obs_ring = torus(1.38, 0.14, segs=28, rings=8) | rot(0, 90, 0) | move(R_RIM + 1.35, 0, 0) | mat("dark_steel", color=(0.28, 0.33, 0.40), metallic=0.84, roughness=0.40)
+_obs_boom = tube([(R_RIM + 0.4, 0, 2.2), (R_RIM + 1.4, 0, 4.4)], r=0.14, segs=8) | mat("truss_titanium", color=(0.55, 0.61, 0.69), metallic=0.84, roughness=0.38)
+_obs_dish = cone(0.95, 0.15, 0.38, segs=20) | rot(0, 62, 0) | move(R_RIM + 1.55, 0, 4.55) | mat("hull_white", color=(0.82, 0.86, 0.92), metallic=0.52, roughness=0.36)
+_obs_beacon = sphere(0.24, segs=12, rings=8) | move(R_RIM + 1.85, 0, 4.8) | mat("beacon_cyan", color=(0.35, 0.9, 1.0), emissive=(0.2, 0.82, 1.0), roughness=0.2)
+
+_o_rots = [(0, 0, 35.0), (0, 0, 215.0)]
+_o_z = [(0, 0, 0), (0, 0, 0)]
+obs_bases = inst(_obs_base, at=_o_z, rot=_o_rots, group="rim_pods/obs", name="obs_base")
+obs_domes = inst(_obs_dome, at=_o_z, rot=_o_rots, group="rim_pods/obs_domes", name="obs_dome")
+obs_rings = inst(_obs_ring, at=_o_z, rot=_o_rots, group="rim_pods/obs_rings", name="obs_ring")
+obs_booms = inst(_obs_boom, at=_o_z, rot=_o_rots, group="rim_pods/obs_booms", name="obs_boom")
+obs_dishes = inst(_obs_dish, at=_o_z, rot=_o_rots, group="rim_pods/obs_dishes", name="obs_dish")
+obs_beacons = inst(_obs_beacon, at=_o_z, rot=_o_rots, group="rim_pods/obs_beacons", name="obs_beacon")

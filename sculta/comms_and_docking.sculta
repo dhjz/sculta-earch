@@ -1,0 +1,43 @@
+# 领航员国际空间站 — 舰首通信天线阵、对接塔与逃生舱群 (comms_and_docking)
+# Z=-11.5..+13.5
+
+# 1. 舰首顶部指挥对接塔尖与雷达桅杆
+spire_core = pipe(0.55, 0.32, 2.8, segs=16) | move(0, 0, 12.1) | mat("truss_titanium", color=(0.58, 0.64, 0.72), metallic=0.84, roughness=0.38)
+spire_ring = torus(0.75, 0.10, segs=24, rings=8) | move(0, 0, 12.2) | mat("dark_steel", color=(0.28, 0.33, 0.40), metallic=0.84, roughness=0.40)
+spire_tip = cone(0.22, 0.06, 1.2, segs=12) | move(0, 0, 13.8) | mat("truss_titanium", color=(0.64, 0.69, 0.76), metallic=0.86, roughness=0.36)
+spire_beacon = sphere(0.18, segs=10, rings=8) | move(0, 0, 14.4) | mat("beacon_cyan", color=(0.45, 0.92, 1.0), emissive=(0.25, 0.85, 1.0), roughness=0.2)
+
+# 2. 前段 4 向径向对接气闸臂 (Z=+5.5)
+_arm_cyl = cyl(0.68, 2.35, segs=14, axis=x) | move(2.85, 0, 5.5) | smooth(30) | mat("hull_white", color=(0.76, 0.80, 0.86), metallic=0.60, roughness=0.38)
+_arm_fl = cyl(0.84, 0.28, segs=14, axis=x) | move(3.98, 0, 5.5) | mat("dark_steel", color=(0.28, 0.33, 0.40), metallic=0.84, roughness=0.42)
+_arm_lit = torus(0.70, 0.06, segs=20, rings=6) | rot(0, 90, 0) | move(4.12, 0, 5.5) | mat("beacon_cyan", color=(0.35, 0.90, 1.0), emissive=(0.20, 0.80, 1.0), roughness=0.2)
+_r4 = [(0, 0, i * 90.0) for i in range(4)]
+_z4 = [(0, 0, 0) for i in range(4)]
+dock_arms = inst(_arm_cyl, at=_z4, rot=_r4, group="comms/dock_arms", name="darm")
+dock_flanges = inst(_arm_fl, at=_z4, rot=_r4, group="comms/dock_flanges", name="dfl")
+dock_rings = inst(_arm_lit, at=_z4, rot=_r4, group="comms/dock_rings", name="dring")
+
+# 3. 2 组大型深空高增益抛物面天线阵（斜伸于 Z=+7.2）
+_boom = tube([(1.55, 0, 7.2), (5.6, 0, 8.6)], r=0.14, segs=8) | mat("truss_titanium", color=(0.54, 0.60, 0.68), metallic=0.84, roughness=0.40)
+_dish_back = revolve([(0.05, 0), (0.65, 0.14), (1.35, 0.46), (1.85, 0.88), (1.76, 0.92), (1.28, 0.54), (0.60, 0.22), (0.05, 0.08)], segs=28) | rot(0, -65, 0) | move(5.75, 0, 8.75) | smooth(36) | mat("hull_white", color=(0.82, 0.86, 0.92), metallic=0.52, roughness=0.36)
+_dish_feed = tube([(5.75, 0, 8.75), (4.45, 0, 9.35)], r=0.06, segs=6) | mat("dark_steel", color=(0.28, 0.33, 0.40), metallic=0.84, roughness=0.40)
+_r2 = [(0, 0, 45.0), (0, 0, 225.0)]
+_z2 = [(0, 0, 0), (0, 0, 0)]
+ant_booms = inst(_boom, at=_z2, rot=_r2, group="comms/ant_booms", name="aboom")
+ant_dishes = inst(_dish_back, at=_z2, rot=_r2, group="comms/ant_dishes", name="adish")
+ant_feeds = inst(_dish_feed, at=_z2, rot=_r2, group="comms/ant_feeds", name="afeed")
+
+# 4. 2 组相控阵雷达帆板 (Z=+7.2, 135°/315°)
+_radar_arm = tube([(1.55, 0, 7.2), (4.2, 0, 7.4)], r=0.11, segs=8) | mat("dark_steel", color=(0.30, 0.35, 0.42), metallic=0.82, roughness=0.42)
+_radar_pan = box(0.16, 2.85, 1.45) | bevel("all", 0.04, segs=1) | move(4.35, 0, 7.4) | mat("radiator_graphite", color=(0.22, 0.27, 0.35), metallic=0.76, roughness=0.44)
+_rr2 = [(0, 0, 135.0), (0, 0, 315.0)]
+radar_arms = inst(_radar_arm, at=_z2, rot=_rr2, group="comms/radar_arms", name="rarm")
+radar_panels = inst(_radar_pan, at=_z2, rot=_rr2, group="comms/radar_panels", name="rpan")
+
+# 5. 中前脊梁 6 枚逃生舱集群 (Z=-6.6)
+_pod_body = capsule(0.42, 1.35, segs=14) | rot(0, 90, 0) | move(2.45, 0, -6.6) | smooth(36) | mat("hull_white", color=(0.78, 0.82, 0.88), metallic=0.58, roughness=0.38)
+_pod_cap = torus(0.44, 0.06, segs=16, rings=6) | rot(0, 90, 0) | move(2.72, 0, -6.6) | mat("gold_foil", color=(0.82, 0.64, 0.28), metallic=0.92, roughness=0.34)
+_r6 = [(0, 0, i * 60.0 + 30.0) for i in range(6)]
+_z6 = [(0, 0, 0) for i in range(6)]
+escape_pods = inst(_pod_body, at=_z6, rot=_r6, group="comms/escape_pods", name="epod")
+escape_rings = inst(_pod_cap, at=_z6, rot=_r6, group="comms/escape_rings", name="ering")

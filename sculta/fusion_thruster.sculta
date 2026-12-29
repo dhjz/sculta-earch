@@ -1,0 +1,41 @@
+# 领航员国际空间站 — 磁约束聚变推进主喷口 (fusion_thruster)
+# Z=-30.5..-36.5，与 axial_spine 尾端无缝咬合
+
+# 1. 上部装甲隔热过渡段与多级喷管扩张壳
+upper_bell = revolve([
+    (1.65, -30.5),
+    (2.75, -30.5),
+    (2.85, -31.8),
+    (2.38, -32.6),
+    (2.78, -33.7),
+    (3.42, -35.8),
+    (3.48, -36.1),
+    (3.02, -36.1),
+    (2.35, -34.0),
+    (1.92, -32.6),
+    (1.65, -31.4),
+], segs=40) | smooth(35) | mat("dark_steel", color=(0.24, 0.28, 0.35), metallic=0.88, roughness=0.36)
+
+# 2. 外部多层钛合金冷却散热箍环
+cool_ring1 = torus(2.86, 0.14, segs=48, rings=10) | move(0, 0, -31.3) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.86, roughness=0.36)
+cool_ring2 = torus(2.58, 0.13, segs=48, rings=10) | move(0, 0, -33.1) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.86, roughness=0.36)
+cool_ring3 = torus(3.06, 0.15, segs=48, rings=10) | move(0, 0, -34.5) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.86, roughness=0.36)
+cool_ring4 = torus(3.42, 0.16, segs=48, rings=10) | move(0, 0, -35.85) | mat("hull_armor", color=(0.64, 0.69, 0.76), metallic=0.82, roughness=0.36)
+
+# 3. 6 组外置磁约束线圈支架与导管
+_coil_strut = tube([(2.65, 0, -31.0), (3.55, 0, -35.6)], r=0.18, segs=8)
+_coil_block = box(0.68, 0.56, 1.35) | bevel("all", 0.06, segs=1) | move(3.08, 0, -33.2)
+_coil_arm   = box(0.55, 0.42, 0.72) | move(3.52, 0, -35.3)
+_coil_proto = add([_coil_strut, _coil_block, _coil_arm]) | mat("truss_titanium", color=(0.50, 0.56, 0.64), metallic=0.84, roughness=0.40)
+
+_r6 = [(0, 0, i * 60.0) for i in range(6)]
+_z6 = [(0, 0, 0) for i in range(6)]
+coils = inst(_coil_proto, at=_z6, rot=_r6, group="thruster/coils", name="coil")
+
+# 4. 喷口磁约束内环蓝光线圈（plasma_core 语义发光）
+mag_glow1 = torus(2.35, 0.11, segs=40, rings=8) | move(0, 0, -34.8) | mat("plasma_core", color=(0.55, 0.90, 1.0), emissive=(0.28, 0.78, 1.0), roughness=0.15)
+mag_glow2 = torus(1.92, 0.12, segs=40, rings=8) | move(0, 0, -33.2) | mat("plasma_core", color=(0.75, 0.96, 1.0), emissive=(0.45, 0.88, 1.0), roughness=0.15)
+plasma_throat = cyl(1.72, 0.5, segs=32) | move(0, 0, -35.2) | mat("plasma_core", color=(0.82, 0.96, 1.0), emissive=(0.48, 0.88, 1.0), roughness=0.12)
+
+# 5. 金色隔热屏蔽环（近喷口端防辐射）
+heat_foil = torus(2.74, 0.12, segs=48, rings=8) | move(0, 0, -32.2) | mat("gold_foil", color=(0.84, 0.64, 0.28), metallic=0.92, roughness=0.32)

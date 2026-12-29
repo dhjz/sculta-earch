@@ -1,0 +1,59 @@
+# 领航员国际空间站 — 径向桁架与张力辐条网 (radial_spokes)
+# R=4.6..23.8: 8 根主重型电梯桁架辐条 + 24 根副双轨张力/管线辐条
+
+R_START = 4.65
+R_MID_RING = 11.65
+R_HAB = 20.55
+R_END = 23.6
+L_MAIN = R_END - R_START
+X_MAIN_C = (R_START + R_END) / 2
+
+# ─── 主重型电梯桁架辐条原型（沿 +X 方向，8 根） ───
+_elev_core = cyl(0.46, R_HAB - R_START - 0.2, segs=12, axis=x) | move((R_START + R_HAB - 0.2) / 2, 0, 0) | smooth(32) | mat("hull_white", color=(0.72, 0.76, 0.83), metallic=0.60, roughness=0.40)
+
+_s_rail1 = box(L_MAIN, 0.16, 0.16) | move(X_MAIN_C, 0.82, 0.72)
+_s_rail2 = box(L_MAIN, 0.16, 0.16) | move(X_MAIN_C, -0.82, 0.72)
+_s_rail3 = box(L_MAIN, 0.16, 0.16) | move(X_MAIN_C, 0.82, -0.72)
+_s_rail4 = box(L_MAIN, 0.16, 0.16) | move(X_MAIN_C, -0.82, -0.72)
+
+# 沿辐条的横框与斜撑
+_n_bays = 10
+_step = L_MAIN / _n_bays
+_ties = [box(0.12, 1.72, 0.12) | move(R_START + i * _step, 0, 0.72) for i in range(_n_bays + 1)]
+_ties_b = [box(0.12, 1.72, 0.12) | move(R_START + i * _step, 0, -0.72) for i in range(_n_bays + 1)]
+_posts_l = [box(0.12, 0.12, 1.50) | move(R_START + i * _step, 0.82, 0) for i in range(_n_bays + 1)]
+_posts_r = [box(0.12, 0.12, 1.50) | move(R_START + i * _step, -0.82, 0) for i in range(_n_bays + 1)]
+_dx_t = [tube([(R_START + i * _step, -0.82, 0.72), (R_START + (i + 1) * _step, 0.82, 0.72)], r=0.055, segs=5) for i in range(_n_bays)]
+_dx_b = [tube([(R_START + i * _step, 0.82, -0.72), (R_START + (i + 1) * _step, -0.82, -0.72)], r=0.055, segs=5) for i in range(_n_bays)]
+_dx_l = [tube([(R_START + i * _step, 0.82, -0.72), (R_START + (i + 1) * _step, 0.82, 0.72)], r=0.055, segs=5) for i in range(_n_bays)]
+_dx_r = [tube([(R_START + i * _step, -0.82, 0.72), (R_START + (i + 1) * _step, -0.82, -0.72)], r=0.055, segs=5) for i in range(_n_bays)]
+
+_truss_proto = add([_s_rail1, _s_rail2, _s_rail3, _s_rail4] + _ties + _ties_b + _posts_l + _posts_r + _dx_t + _dx_b + _dx_l + _dx_r) | mat("truss_titanium", color=(0.54, 0.60, 0.68), metallic=0.84, roughness=0.40)
+
+# 节点加强套环（内环端 / 中环端 / 居住环端）
+_junc1 = box(1.0, 2.05, 1.85) | bevel("all", 0.08, segs=1) | move(5.15, 0, 0)
+_junc2 = box(1.35, 2.15, 1.95) | bevel("all", 0.08, segs=1) | move(R_MID_RING, 0, 0)
+_junc3 = box(1.15, 2.05, 1.85) | bevel("all", 0.08, segs=1) | move(R_HAB, 0, 0)
+_junc_proto = add([_junc1, _junc2, _junc3]) | mat("dark_steel", color=(0.30, 0.35, 0.42), metallic=0.82, roughness=0.44)
+
+_rots8 = [(0, 0, i * 45.0) for i in range(8)]
+_z8 = [(0, 0, 0) for i in range(8)]
+main_elevators = inst(_elev_core, at=_z8, rot=_rots8, group="spokes/main_elevators", name="elev")
+main_trusses = inst(_truss_proto, at=_z8, rot=_rots8, group="spokes/main_trusses", name="mtruss")
+main_junctions = inst(_junc_proto, at=_z8, rot=_rots8, group="spokes/junctions", name="mjunc")
+
+# ─── 副双轨张力/管线辐条原型（32 个槽位中跳过 45° 的 8 个主槽，共 24 根，还原电影密集轮网） ───
+_thin_len = R_END - 4.75
+_thin_c = (4.75 + R_END) / 2
+_cable_t = tube([(4.75, 0, 0.38), (R_END, 0, 0.92)], r=0.075, segs=6)
+_cable_b = tube([(4.75, 0, -0.38), (R_END, 0, -0.92)], r=0.075, segs=6)
+_cable_m = tube([(4.75, 0, 0), (R_END, 0, 0)], r=0.09, segs=6)
+_sn = 8
+_sstep = _thin_len / _sn
+_sties = [box(0.08, 0.14, 0.78 + (i / _sn) * 1.05) | move(4.75 + i * _sstep, 0, 0) for i in range(_sn + 1)]
+_sec_proto = add([_cable_t, _cable_b, _cable_m] + _sties) | mat("dark_steel", color=(0.40, 0.45, 0.54), metallic=0.84, roughness=0.42)
+
+_sec_angles = [i * 11.25 for i in range(32) if i % 4 != 0]
+_sec_rots = [(0, 0, a) for a in _sec_angles]
+_sec_zeros = [(0, 0, 0) for a in _sec_angles]
+secondary_spokes = inst(_sec_proto, at=_sec_zeros, rot=_sec_rots, group="spokes/secondary", name="sspoke")

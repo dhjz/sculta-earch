@@ -1,0 +1,35 @@
+# 领航员国际空间站 — 内环旋转轴承与轮毂 (inner_hub_ring)
+# 内孔 R_in=2.35 > 主轴外径 2.05，确保旋转无穿模; 外径 R_out=5.45
+
+# 巨型中心轴承主环
+core_bearing = pipe(4.15, 2.38, 3.6, segs=48) | smooth(32) | mat("dark_steel", color=(0.28, 0.33, 0.40), metallic=0.86, roughness=0.38)
+flange_top = pipe(5.25, 2.48, 0.55, segs=48) | move(0, 0, 1.85) | smooth(32) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.36)
+flange_bot = pipe(5.25, 2.48, 0.55, segs=48) | move(0, 0, -1.85) | smooth(32) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.36)
+
+# 上下重型加强滚道环
+race_top = torus(4.78, 0.32, segs=64, rings=12) | move(0, 0, 1.15) | mat("hull_armor", color=(0.64, 0.69, 0.76), metallic=0.78, roughness=0.38)
+race_bot = torus(4.78, 0.32, segs=64, rings=12) | move(0, 0, -1.15) | mat("hull_armor", color=(0.64, 0.69, 0.76), metallic=0.78, roughness=0.38)
+race_mid = torus(5.12, 0.24, segs=64, rings=10) | mat("dark_steel", color=(0.30, 0.35, 0.42), metallic=0.84, roughness=0.42)
+
+# 旋转状态青色发光环带
+status_top = torus(4.25, 0.08, segs=64, rings=8) | move(0, 0, 2.15) | mat("beacon_cyan", color=(0.35, 0.88, 1.0), emissive=(0.18, 0.78, 1.0), roughness=0.2)
+status_bot = torus(4.25, 0.08, segs=64, rings=8) | move(0, 0, -2.15) | mat("beacon_cyan", color=(0.35, 0.88, 1.0), emissive=(0.18, 0.78, 1.0), roughness=0.2)
+
+# 16 组径向加强肋板
+_rib_proto = box(1.55, 0.28, 3.25) | bevel("all", 0.05, segs=1) | move(4.45, 0, 0) | mat("truss_titanium", color=(0.52, 0.58, 0.66), metallic=0.82, roughness=0.40)
+_r16 = [(0, 0, i * 22.5) for i in range(16)]
+_z16 = [(0, 0, 0) for i in range(16)]
+gussets = inst(_rib_proto, at=_z16, rot=_r16, group="inner_hub/gussets", name="gusset")
+
+# 8 组主辐条对接插槽（每 45° 对齐 radial_spokes 主桁架）
+_sock_proto = box(1.05, 2.15, 2.35) | bevel("all", 0.10, segs=1) | move(5.05, 0, 0) | mat("hull_white", color=(0.72, 0.76, 0.83), metallic=0.62, roughness=0.38)
+_r8 = [(0, 0, i * 45.0) for i in range(8)]
+_z8 = [(0, 0, 0) for i in range(8)]
+sockets = inst(_sock_proto, at=_z8, rot=_r8, group="inner_hub/sockets", name="socket")
+
+# 24 颗外缘齿圈咬合块（工业精密机械感）
+_tooth_proto = box(0.32, 0.42, 0.48) | move(5.38, 0, 1.85) | mat("dark_steel", color=(0.24, 0.28, 0.34), metallic=0.88, roughness=0.36)
+_r24 = [(0, 0, i * 15.0) for i in range(24)]
+_z24 = [(0, 0, 0) for i in range(24)]
+teeth_top = inst(_tooth_proto, at=_z24, rot=_r24, group="inner_hub/gear_top", name="gtop")
+teeth_bot = inst(_tooth_proto | move(0, 0, -3.70), at=_z24, rot=_r24, group="inner_hub/gear_bot", name="gbot")

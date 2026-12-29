@@ -1,0 +1,232 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+import { createRendererPipeline } from './core/renderer.js';
+import { createCameraSystem } from './core/camera.js';
+import { createLighting } from './core/lighting.js';
+import { createMaterialFactory } from './materials/materialFactory.js';
+import { getAssetRegistrySummary } from './core/assetRegistry.js';
+
+import { createDeepSpace } from './effects/deepSpace.js';
+import { createGiantEarth } from './effects/earth.js';
+import { createEnginePlume } from './effects/enginePlume.js';
+import { createNavLights } from './effects/navLights.js';
+import { createSciFiHud } from './ui/hud.js';
+
+import { createOuterTrussRing } from './assets/station/outerTrussRing.js';
+import { createHabitatRing } from './assets/station/habitatRing.js';
+import { createMidRing } from './assets/station/midRing.js';
+import { createRadialSpokes } from './assets/station/radialSpokes.js';
+import { createInnerHubRing } from './assets/station/innerHubRing.js';
+import { createRimCommandPods } from './assets/station/rimCommandPods.js';
+import { createAxialSpine } from './assets/station/axialSpine.js';
+import { createTailFins } from './assets/station/tailFins.js';
+import { createFusionThruster } from './assets/station/fusionThruster.js';
+import { createCommsAndDocking } from './assets/station/commsAndDocking.js';
+
+async function init() {
+  const container = document.getElementById('app');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x010308);
+
+  const width = container.clientWidth || window.innerWidth;
+  const height = container.clientHeight || window.innerHeight;
+
+  const cameraSystem = createCameraSystem(container, width / height);
+  const pipeline = createRendererPipeline(container, scene, cameraSystem.camera);
+
+  // 太阳位于巨型地球左上方边缘，逆光斜掠空间站与冰封地球晨昏线
+  const sunPosition = new THREE.Vector3(-255, 62, -165);
+  const sunDirection = sunPosition.clone().normalize();
+
+  const lighting = createLighting(scene, pipeline.renderer, sunDirection);
+  const deepSpace = createDeepSpace(sunPosition);
+  scene.add(deepSpace.group);
+
+  // 真实 NASA 地球（含多层淡蓝科技感大气包围光 + 中国区都市/行星发动机灯光）
+  const earth = createGiantEarth(sunDirection, { radius: 148 });
+  earth.group.position.set(-178, -124, -405);
+  scene.add(earth.group);
+
+  // 空间站总成根节点
+  const stationRoot = new THREE.Group();
+  stationRoot.name = 'navigation_platform_station_root';
+  const baseStationPos = new THREE.Vector3(14, 4, 0);
+  stationRoot.position.copy(baseStationPos);
+  const baseStationRot = new THREE.Euler(-0.30, -0.46, -1.04, 'YXZ');
+  stationRoot.rotation.copy(baseStationRot);
+  scene.add(stationRoot);
+
+  // 旋转巨环总成（绕局部 Y 轴缓慢旋转产生人工重力）
+  const wheelAssembly = new THREE.Group();
+  wheelAssembly.name = 'station_wheel_assembly';
+  stationRoot.add(wheelAssembly);
+
+  // 固定主轴与推进总成
+  const spineAssembly = new THREE.Group();
+  spineAssembly.name = 'station_spine_assembly';
+  stationRoot.add(spineAssembly);
+
+  // 聚变推进尾焰与点光源挂载在尾喷口（Three.js 局部 Y = -35.8）
+  const plume = createEnginePlume(28, 1.92);
+  plume.group.position.set(0, -35.8, 0);
+  spineAssembly.add(plume.group);
+
+  lighting.thrusterLight.position.set(0, -38.5, 0);
+  spineAssembly.add(lighting.thrusterLight);
+
+  // 航行闪烁灯组
+  const navLights = createNavLights(wheelAssembly, spineAssembly);
+
+  // 动画播放状态：默认自动循环播放；手动拖拽视角时自动暂停，可随时点击按钮或按 Space 恢复
+  let paused = false;
+  let elapsed = 0;
+  let lastTime = performance.now();
+
+  const hud = createSciFiHud({
+    presets: cameraSystem.presets,
+    onSelectPreset: (idx) => {
+      cameraSystem.applyPreset(idx);
+      hud.setActivePreset(idx);
+    },
+    onTogglePause: () => {
+      paused = !paused;
+      hud.setPaused(paused, paused ? 'btn' : '');
+    },
+    onToggleDof: () => {
+      hud.setDofEnabled(pipeline.toggleDof());
+    },
+    onReset: () => {
+      paused = false;
+      hud.setPaused(false);
+      cameraSystem.applyPreset(0);
+      hud.setActivePreset(0);
+    },
+  });
+
+  // 手动拖动视角时自动暂停循环动画，方便仔细端详任意角度
+  cameraSystem.controls.addEventListener('start', () => {
+    if (!paused) {
+      paused = true;
+      hud.setPaused(true, 'drag');
+    }
+  });
+
+  // 并行加载全部 10 个独立 Sculta GLB 部件
+  const loader = new GLTFLoader();
+  const materialFactory = createMaterialFactory();
+
+  try {
+    const [
+      outerTrussRing,
+      habitatRing,
+      midRing,
+      radialSpokes,
+      innerHubRing,
+      rimCommandPods,
+      axialSpine,
+      tailFins,
+      fusionThruster,
+      commsAndDocking,
+    ] = await Promise.all([
+      createOuterTrussRing(loader, materialFactory),
+      createHabitatRing(loader, materialFactory),
+      createMidRing(loader, materialFactory),
+      createRadialSpokes(loader, materialFactory),
+      createInnerHubRing(loader, materialFactory),
+      createRimCommandPods(loader, materialFactory),
+      createAxialSpine(loader, materialFactory),
+      createTailFins(loader, materialFactory),
+      createFusionThruster(loader, materialFactory),
+      createCommsAndDocking(loader, materialFactory),
+    ]);
+
+    wheelAssembly.add(
+      outerTrussRing,
+      habitatRing,
+      midRing,
+      radialSpokes,
+      innerHubRing,
+      rimCommandPods
+    );
+
+    spineAssembly.add(
+      axialSpine,
+      tailFins,
+      fusionThruster,
+      commsAndDocking
+    );
+
+    window.__STATION_ASSETS__ = getAssetRegistrySummary();
+    window.__STATION_READY__ = true;
+  } catch (err) {
+    console.error('[NavigationPlatform] 加载空间站 GLB 资产失败:', err);
+  }
+
+  // 键盘快捷键：1-5 视角切换，R 复位并恢复循环，Space 暂停/继续，D 开关景深
+  window.addEventListener('keydown', (e) => {
+    const tag = e.target?.tagName?.toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+
+    if (e.key >= '1' && e.key <= '5') {
+      const idx = Number(e.key) - 1;
+      cameraSystem.applyPreset(idx);
+      hud.setActivePreset(idx);
+    } else if (e.key === 'r' || e.key === 'R') {
+      paused = false;
+      hud.setPaused(false);
+      cameraSystem.applyPreset(0);
+      hud.setActivePreset(0);
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      paused = !paused;
+      hud.setPaused(paused, paused ? 'key' : '');
+    } else if (e.key === 'd' || e.key === 'D') {
+      hud.setDofEnabled(pipeline.toggleDof());
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    cameraSystem.resize(w, h);
+    pipeline.setSize(w, h);
+  });
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    if (!paused) {
+      elapsed += dt;
+      // 巨环优雅缓慢旋转（人工离心重力）
+      wheelAssembly.rotation.y += dt * 0.095;
+
+      // 空间站整体轻微失重飘浮呼吸与姿态微摆（连续周期循环）
+      stationRoot.position.set(
+        baseStationPos.x + Math.sin(elapsed * 0.22) * 0.45,
+        baseStationPos.y + Math.sin(elapsed * 0.31 + 0.6) * 0.6,
+        baseStationPos.z + Math.cos(elapsed * 0.19) * 0.35
+      );
+      stationRoot.rotation.set(
+        baseStationRot.x + Math.sin(elapsed * 0.16) * 0.018,
+        baseStationRot.y + Math.cos(elapsed * 0.14) * 0.015,
+        baseStationRot.z + Math.sin(elapsed * 0.12 + 1.2) * 0.014
+      );
+
+      earth.update(dt, elapsed);
+      deepSpace.update(dt, elapsed);
+      plume.update(elapsed, lighting.thrusterLight);
+      navLights.update(elapsed);
+    }
+
+    cameraSystem.update(dt);
+    pipeline.updateDofFocus(cameraSystem.getFocusDistance());
+    pipeline.render();
+  }
+
+  requestAnimationFrame(animate);
+}
+
+init();

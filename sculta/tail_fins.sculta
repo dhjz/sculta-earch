@@ -1,0 +1,45 @@
+# 领航员国际空间站 — 尾部六翼稳定器与散热阵列 (tail_fins)
+# 还原 地球.png 尾段极具辨识度的 6 片星形后掠桁架/散热翼 + 前段 6 片辅助小翼
+
+# ─── 主六翼稳定散热片原型（沿 +X 向外伸展，略向 -Z 后掠） ───
+_root = box(1.85, 0.62, 2.95) | bevel("all", 0.08, segs=1) | move(2.75, 0, -25.4)
+_spar_f = tube([(2.05, 0, -23.85), (9.85, 0, -26.85)], r=0.16, segs=8)
+_spar_b = tube([(2.05, 0, -26.95), (9.85, 0, -27.95)], r=0.15, segs=8)
+_spar_m = tube([(2.05, 0, -25.40), (9.65, 0, -27.40)], r=0.13, segs=8)
+_cross1 = tube([(4.6, 0, -24.85), (4.6, 0, -27.28)], r=0.10, segs=6)
+_cross2 = tube([(7.2, 0, -25.85), (7.2, 0, -27.62)], r=0.09, segs=6)
+_tip_pod = box(0.72, 0.36, 1.38) | bevel("all", 0.06, segs=1) | move(9.72, 0, -27.42)
+_fin_frame_proto = add([_root, _spar_f, _spar_b, _spar_m, _cross1, _cross2, _tip_pod]) | mat("truss_titanium", color=(0.54, 0.60, 0.68), metallic=0.84, roughness=0.38)
+
+# 深色石墨散热百叶板（双侧夹在桁架框内）
+_rad_plate = extrude2d([(3.3, -24.55), (9.4, -26.95), (9.4, -27.78), (3.3, -26.85)], -0.07, 0.07, plane="xz") | mat("radiator_graphite", color=(0.18, 0.21, 0.27), metallic=0.72, roughness=0.52)
+
+# 散热肋条纹理
+_louver1 = tube([(4.0, 0.11, -24.9), (9.1, 0.11, -27.0)], r=0.045, segs=6)
+_louver2 = tube([(4.0, -0.11, -24.9), (9.1, -0.11, -27.0)], r=0.045, segs=6)
+_louver3 = tube([(4.0, 0.11, -26.1), (9.1, 0.11, -27.5)], r=0.045, segs=6)
+_louver4 = tube([(4.0, -0.11, -26.1), (9.1, -0.11, -27.5)], r=0.045, segs=6)
+_louver_proto = add([_louver1, _louver2, _louver3, _louver4]) | mat("dark_steel", color=(0.30, 0.35, 0.42), metallic=0.84, roughness=0.42)
+
+# 翼尖红色航行警示灯座
+_tip_lamp_proto = sphere(0.22, segs=10, rings=8) | move(10.0, 0, -27.42) | mat("beacon_red", color=(1.0, 0.25, 0.18), emissive=(1.0, 0.15, 0.10), roughness=0.22)
+
+# ─── 前段辅助 6 片小稳定翼（Z=-14.2..-16.0，丰富剪影层次） ───
+_aux_frame = extrude2d([(2.0, -13.9), (5.3, -14.8), (5.3, -15.6), (2.0, -15.8)], -0.11, 0.11, plane="xz") | mat("truss_titanium", color=(0.50, 0.56, 0.64), metallic=0.82, roughness=0.42)
+_aux_rad = extrude2d([(2.6, -14.35), (5.05, -14.98), (5.05, -15.42), (2.6, -15.52)], -0.14, 0.14, plane="xz") | mat("radiator_graphite", color=(0.20, 0.24, 0.30), metallic=0.72, roughness=0.50)
+
+_r6 = [(0, 0, i * 60.0) for i in range(6)]
+_r6_off = [(0, 0, i * 60.0 + 30.0) for i in range(6)]
+_z6 = [(0, 0, 0) for i in range(6)]
+
+main_frames = inst(_fin_frame_proto, at=_z6, rot=_r6, group="tail_fins/main_frames", name="mfin")
+main_radiators = inst(_rad_plate, at=_z6, rot=_r6, group="tail_fins/radiators", name="mrad")
+main_louvers = inst(_louver_proto, at=_z6, rot=_r6, group="tail_fins/louvers", name="mlouv")
+main_tips = inst(_tip_lamp_proto, at=_z6, rot=_r6, group="tail_fins/tips", name="mtip")
+
+aux_frames = inst(_aux_frame, at=_z6, rot=_r6_off, group="tail_fins/aux_frames", name="afin")
+aux_radiators = inst(_aux_rad, at=_z6, rot=_r6_off, group="tail_fins/aux_radiators", name="arad")
+
+# 尾部根部加强抱箍环（紧扣主轴）
+fin_collar_main = pipe(2.75, 1.92, 3.2, segs=24) | move(0, 0, -25.4) | smooth(32) | mat("dark_steel", color=(0.26, 0.31, 0.38), metallic=0.86, roughness=0.38)
+fin_collar_aux = pipe(2.45, 1.72, 1.85, segs=24) | move(0, 0, -14.85) | smooth(32) | mat("dark_steel", color=(0.28, 0.33, 0.40), metallic=0.84, roughness=0.40)

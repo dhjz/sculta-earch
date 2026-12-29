@@ -1,0 +1,71 @@
+# 领航员国际空间站 — 外层双层空间桁架巨环 (outer_truss_ring)
+# 坐标系: Sculta Z-up, 巨环位于 XY 平面, R=21.8..26.0, Z=-1.65..+1.65
+
+R_OUT = 25.8
+R_IN = 22.0
+R_MID = 23.9
+Z_HALF = 1.55
+SEGS = 48
+STEP_DEG = 360.0 / SEGS
+STEP_RAD = 2 * pi / SEGS
+
+# 4 根主环弦杆 + 2 根中层腰弦杆（使用高精度圆环截面）
+chord_to = torus(R_OUT, 0.24, segs=96, rings=10) | move(0, 0, Z_HALF) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.38)
+chord_bo = torus(R_OUT, 0.24, segs=96, rings=10) | move(0, 0, -Z_HALF) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.38)
+chord_ti = torus(R_IN, 0.22, segs=96, rings=10) | move(0, 0, Z_HALF) | mat("truss_titanium", color=(0.52, 0.58, 0.66), metallic=0.84, roughness=0.40)
+chord_bi = torus(R_IN, 0.22, segs=96, rings=10) | move(0, 0, -Z_HALF) | mat("truss_titanium", color=(0.52, 0.58, 0.66), metallic=0.84, roughness=0.40)
+
+stringer_out = torus(R_OUT, 0.13, segs=96, rings=8) | mat("dark_steel", color=(0.30, 0.35, 0.42), metallic=0.82, roughness=0.46)
+stringer_top = torus(R_MID, 0.14, segs=96, rings=8) | move(0, 0, Z_HALF) | mat("dark_steel", color=(0.34, 0.39, 0.46), metallic=0.82, roughness=0.44)
+stringer_bot = torus(R_MID, 0.14, segs=96, rings=8) | move(0, 0, -Z_HALF) | mat("dark_steel", color=(0.34, 0.39, 0.46), metallic=0.82, roughness=0.44)
+
+# 单个径向空间桁架框原型（在 X 轴方向 R_IN..R_OUT）
+_dx = R_OUT - R_IN
+_rib_top = box(_dx, 0.18, 0.18) | move(R_MID, 0, Z_HALF)
+_rib_bot = box(_dx, 0.18, 0.18) | move(R_MID, 0, -Z_HALF)
+_rib_out = box(0.20, 0.20, Z_HALF * 2) | move(R_OUT, 0, 0)
+_rib_in  = box(0.18, 0.18, Z_HALF * 2) | move(R_IN, 0, 0)
+_rib_d1  = tube([(R_IN, 0, -Z_HALF), (R_OUT, 0, Z_HALF)], r=0.095, segs=6)
+_rib_d2  = tube([(R_IN, 0, Z_HALF), (R_OUT, 0, -Z_HALF)], r=0.095, segs=6)
+_rib_proto = add([_rib_top, _rib_bot, _rib_out, _rib_in, _rib_d1, _rib_d2]) | mat("truss_titanium", color=(0.50, 0.56, 0.64), metallic=0.82, roughness=0.42)
+
+# 外圈/顶面/底面斜交 X 撑原型（单段相邻扇区）
+_x1 = R_OUT * cos(STEP_RAD)
+_y1 = R_OUT * sin(STEP_RAD)
+_xi1 = R_IN * cos(STEP_RAD)
+_yi1 = R_IN * sin(STEP_RAD)
+
+_diag_out1 = tube([(R_OUT, 0, -Z_HALF), (_x1, _y1, Z_HALF)], r=0.085, segs=6)
+_diag_out2 = tube([(R_OUT, 0, Z_HALF), (_x1, _y1, -Z_HALF)], r=0.085, segs=6)
+_diag_top1 = tube([(R_IN, 0, Z_HALF), (_x1, _y1, Z_HALF)], r=0.08, segs=6)
+_diag_top2 = tube([(R_OUT, 0, Z_HALF), (_xi1, _yi1, Z_HALF)], r=0.08, segs=6)
+_diag_bot1 = tube([(R_IN, 0, -Z_HALF), (_x1, _y1, -Z_HALF)], r=0.08, segs=6)
+_diag_bot2 = tube([(R_OUT, 0, -Z_HALF), (_xi1, _yi1, -Z_HALF)], r=0.08, segs=6)
+_diag_proto = add([_diag_out1, _diag_out2, _diag_top1, _diag_top2, _diag_bot1, _diag_bot2]) | mat("dark_steel", color=(0.36, 0.41, 0.49), metallic=0.80, roughness=0.46)
+
+_rots = [(0, 0, i * STEP_DEG) for i in range(SEGS)]
+_zeros = [(0, 0, 0) for i in range(SEGS)]
+
+ribs = inst(_rib_proto, at=_zeros, rot=_rots, group="outer_truss/ribs", name="rib")
+diags = inst(_diag_proto, at=_zeros, rot=_rots, group="outer_truss/diagonals", name="diag")
+
+# 12 组外缘重型加固节点舱与防撞缓冲块
+_node_body = box(1.15, 2.55, 3.65) | bevel("all", 0.14, segs=1) | move(R_OUT + 0.15, 0, 0)
+_node_cap_t = box(0.75, 1.75, 0.35) | move(R_OUT + 0.32, 0, 1.92)
+_node_cap_b = box(0.75, 1.75, 0.35) | move(R_OUT + 0.32, 0, -1.92)
+_node_bar = box(0.28, 3.1, 0.28) | move(R_OUT + 0.72, 0, 0)
+_node_proto = add([_node_body, _node_cap_t, _node_cap_b, _node_bar]) | mat("hull_armor", color=(0.64, 0.69, 0.76), metallic=0.72, roughness=0.38)
+
+_node_rots = [(0, 0, i * 30.0) for i in range(12)]
+_node_zeros = [(0, 0, 0) for i in range(12)]
+nodes = inst(_node_proto, at=_node_zeros, rot=_node_rots, group="outer_truss/nodes", name="node")
+
+# 外缘警示灯座（带语义发光材质 beacon_red / beacon_cyan）
+_lamp_proto = box(0.22, 0.34, 0.22) | move(R_OUT + 0.80, 0, 1.55) | mat("beacon_red", color=(1.0, 0.25, 0.18), emissive=(1.0, 0.15, 0.10), roughness=0.25)
+lamps = inst(_lamp_proto, at=_node_zeros, rot=_node_rots, group="outer_truss/lamps", name="lamp")
+
+# 内部 24 组小型加固托架
+_brk_proto = box(0.75, 0.65, 2.75) | move(R_IN - 0.08, 0, 0) | mat("dark_steel", color=(0.30, 0.35, 0.43), metallic=0.82, roughness=0.45)
+_brk_rots = [(0, 0, i * 15.0) for i in range(24)]
+_brk_zeros = [(0, 0, 0) for i in range(24)]
+brackets = inst(_brk_proto, at=_brk_zeros, rot=_brk_rots, group="outer_truss/brackets", name="brk")

@@ -1,0 +1,47 @@
+# 领航员国际空间站 — 加压居住与科研舱环 (habitat_ring)
+# R=19.3..21.7, Z=-1.15..+1.15
+
+R_HAB = 20.55
+N_MOD = 24
+STEP_DEG = 360.0 / N_MOD
+STEP_RAD = 2 * pi / N_MOD
+MOD_LEN = 2 * R_HAB * sin(STEP_RAD / 2) * 0.84
+
+# 单个加压居住舱原型（沿 Y 轴切向放置于 X = R_HAB）
+_hull_main = cyl(1.06, MOD_LEN, segs=16, axis=y) | move(R_HAB, 0, 0)
+_rib1 = cyl(1.14, 0.22, segs=16, axis=y) | move(R_HAB, MOD_LEN * 0.30, 0)
+_rib2 = cyl(1.14, 0.22, segs=16, axis=y) | move(R_HAB, -MOD_LEN * 0.30, 0)
+_rib0 = cyl(1.13, 0.16, segs=16, axis=y) | move(R_HAB, 0, 0)
+_top_spine = box(0.65, MOD_LEN * 0.92, 0.28) | move(R_HAB, 0, 1.04)
+_bot_spine = box(0.65, MOD_LEN * 0.92, 0.28) | move(R_HAB, 0, -1.04)
+_pod_proto = add([_hull_main, _rib1, _rib2, _rib0, _top_spine, _bot_spine]) | smooth(32) | mat("hull_white", color=(0.74, 0.78, 0.84), metallic=0.58, roughness=0.40)
+
+# 舱段之间的深色钛合金波纹对接环
+_collar_cyl = cyl(0.92, 1.15, segs=14, axis=y) | move(R_HAB, 0, 0)
+_collar_fl1 = cyl(1.08, 0.18, segs=14, axis=y) | move(R_HAB, 0.36, 0)
+_collar_fl2 = cyl(1.08, 0.18, segs=14, axis=y) | move(R_HAB, -0.36, 0)
+_collar_proto = add([_collar_cyl, _collar_fl1, _collar_fl2]) | mat("dark_steel", color=(0.28, 0.32, 0.39), metallic=0.82, roughness=0.44)
+
+# 外侧与顶/底侧发光舷窗带（语义材质 viewport_window）
+_win_top = box(0.72, MOD_LEN * 0.62, 0.08) | move(R_HAB + 0.05, 0, 1.19)
+_win_bot = box(0.72, MOD_LEN * 0.62, 0.08) | move(R_HAB + 0.05, 0, -1.19)
+_win_out = box(0.10, MOD_LEN * 0.56, 0.48) | move(R_HAB + 1.05, 0, 0)
+_win_in  = box(0.10, MOD_LEN * 0.56, 0.44) | move(R_HAB - 1.05, 0, 0)
+_win_proto = add([_win_top, _win_bot, _win_out, _win_in]) | mat("viewport_window", color=(0.88, 0.94, 1.0), emissive=(1.0, 0.86, 0.62), roughness=0.18)
+
+_rots = [(0, 0, i * STEP_DEG) for i in range(N_MOD)]
+_c_rots = [(0, 0, i * STEP_DEG + STEP_DEG / 2) for i in range(N_MOD)]
+_zeros = [(0, 0, 0) for i in range(N_MOD)]
+
+hab_pods = inst(_pod_proto, at=_zeros, rot=_rots, group="habitat_ring/pods", name="pod")
+hab_collars = inst(_collar_proto, at=_zeros, rot=_c_rots, group="habitat_ring/collars", name="collar")
+hab_windows = inst(_win_proto, at=_zeros, rot=_rots, group="habitat_ring/windows", name="win")
+
+# 贯穿整圈的双层供水/电力管线与护栏环
+pipe_top_o = torus(R_HAB + 0.68, 0.11, segs=96, rings=8) | move(0, 0, 1.16) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.38)
+pipe_top_i = torus(R_HAB - 0.68, 0.11, segs=96, rings=8) | move(0, 0, 1.16) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.38)
+pipe_bot_o = torus(R_HAB + 0.68, 0.11, segs=96, rings=8) | move(0, 0, -1.16) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.38)
+pipe_bot_i = torus(R_HAB - 0.68, 0.11, segs=96, rings=8) | move(0, 0, -1.16) | mat("truss_titanium", color=(0.56, 0.62, 0.70), metallic=0.84, roughness=0.38)
+# 暗金色热防护箔环带
+foil_ring_o = torus(R_HAB + 0.96, 0.08, segs=96, rings=8) | move(0, 0, 0.42) | mat("gold_foil", color=(0.82, 0.64, 0.28), metallic=0.92, roughness=0.34)
+foil_ring_i = torus(R_HAB + 0.96, 0.08, segs=96, rings=8) | move(0, 0, -0.42) | mat("gold_foil", color=(0.82, 0.64, 0.28), metallic=0.92, roughness=0.34)

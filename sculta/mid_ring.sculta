@@ -1,0 +1,60 @@
+# 领航员国际空间站 — 中层储运与燃料结构环 (mid_ring)
+# R=10.6..12.8, Z=-1.25..+1.25
+
+R_OUT = 12.6
+R_IN = 10.7
+R_MID = 11.65
+Z_H = 1.05
+N_BAYS = 12
+STEP_DEG = 360.0 / N_BAYS
+STEP_RAD = 2 * pi / N_BAYS
+
+# 四道主结构弦环
+chord_to = torus(R_OUT, 0.20, segs=72, rings=10) | move(0, 0, Z_H) | mat("truss_titanium", color=(0.54, 0.60, 0.68), metallic=0.84, roughness=0.38)
+chord_bo = torus(R_OUT, 0.20, segs=72, rings=10) | move(0, 0, -Z_H) | mat("truss_titanium", color=(0.54, 0.60, 0.68), metallic=0.84, roughness=0.38)
+chord_ti = torus(R_IN, 0.18, segs=72, rings=10) | move(0, 0, Z_H) | mat("truss_titanium", color=(0.50, 0.56, 0.64), metallic=0.84, roughness=0.40)
+chord_bi = torus(R_IN, 0.18, segs=72, rings=10) | move(0, 0, -Z_H) | mat("truss_titanium", color=(0.50, 0.56, 0.64), metallic=0.84, roughness=0.40)
+
+# 中央加压输送管环
+transfer_tube = torus(R_MID, 0.42, segs=72, rings=12) | mat("dark_steel", color=(0.30, 0.35, 0.43), metallic=0.82, roughness=0.44)
+
+# 12 组装甲隔舱梁框架
+_fr_t = box(2.15, 0.30, 0.24) | move(R_MID, 0, Z_H)
+_fr_b = box(2.15, 0.30, 0.24) | move(R_MID, 0, -Z_H)
+_fr_o = box(0.28, 0.36, Z_H * 2 + 0.1) | move(R_OUT, 0, 0)
+_fr_i = box(0.26, 0.34, Z_H * 2 + 0.1) | move(R_IN, 0, 0)
+_frame_proto = add([_fr_t, _fr_b, _fr_o, _fr_i]) | mat("truss_titanium", color=(0.52, 0.58, 0.66), metallic=0.82, roughness=0.40)
+
+# 12 对低温球形储罐 + 金色隔热箔腰带
+_tank1 = sphere(0.86, segs=18, rings=12) | move(R_MID, 1.45, 0) | smooth(40) | mat("hull_white", color=(0.76, 0.80, 0.86), metallic=0.58, roughness=0.38)
+_tank2 = sphere(0.86, segs=18, rings=12) | move(R_MID, -1.45, 0) | smooth(40) | mat("hull_white", color=(0.76, 0.80, 0.86), metallic=0.58, roughness=0.38)
+_t_band1 = torus(0.89, 0.08, segs=24, rings=8) | move(R_MID, 1.45, 0) | mat("gold_foil", color=(0.82, 0.64, 0.28), metallic=0.92, roughness=0.34)
+_t_band2 = torus(0.89, 0.08, segs=24, rings=8) | move(R_MID, -1.45, 0) | mat("gold_foil", color=(0.82, 0.64, 0.28), metallic=0.92, roughness=0.34)
+
+# 外侧斜交加强桁条
+_x1 = R_OUT * cos(STEP_RAD)
+_y1 = R_OUT * sin(STEP_RAD)
+_diag1 = tube([(R_OUT, 0, -Z_H), (_x1, _y1, Z_H)], r=0.075, segs=6)
+_diag2 = tube([(R_OUT, 0, Z_H), (_x1, _y1, -Z_H)], r=0.075, segs=6)
+_diag_proto = add([_diag1, _diag2]) | mat("dark_steel", color=(0.35, 0.40, 0.48), metallic=0.82, roughness=0.45)
+
+# 6 组大型外侧对接护盾板
+_shield_proto = box(0.32, 3.3, 2.35) | bevel("all", 0.08, segs=1) | move(R_OUT + 0.22, 0, 0) | mat("hull_armor", color=(0.60, 0.65, 0.72), metallic=0.76, roughness=0.42)
+
+# 状态青色灯条（间隔分布）
+_st_proto = box(0.14, 1.15, 0.14) | move(R_OUT + 0.40, 0, 0.72) | mat("beacon_cyan", color=(0.30, 0.85, 1.0), emissive=(0.15, 0.75, 1.0), roughness=0.25)
+
+_rots12 = [(0, 0, i * STEP_DEG) for i in range(N_BAYS)]
+_rots12m = [(0, 0, i * STEP_DEG + STEP_DEG / 2) for i in range(N_BAYS)]
+_z12 = [(0, 0, 0) for i in range(N_BAYS)]
+_rots6 = [(0, 0, i * 60.0 + 30.0) for i in range(6)]
+_z6 = [(0, 0, 0) for i in range(6)]
+
+frames = inst(_frame_proto, at=_z12, rot=_rots12, group="mid_ring/frames", name="frame")
+tanks_a = inst(_tank1, at=_z12, rot=_rots12m, group="mid_ring/tanks", name="tank_a")
+tanks_b = inst(_tank2, at=_z12, rot=_rots12m, group="mid_ring/tanks", name="tank_b")
+bands_a = inst(_t_band1, at=_z12, rot=_rots12m, group="mid_ring/foil", name="band_a")
+bands_b = inst(_t_band2, at=_z12, rot=_rots12m, group="mid_ring/foil", name="band_b")
+diags = inst(_diag_proto, at=_z12, rot=_rots12, group="mid_ring/diagonals", name="diag")
+shields = inst(_shield_proto, at=_z6, rot=_rots6, group="mid_ring/shields", name="shield")
+status_bars = inst(_st_proto, at=_z6, rot=_rots6, group="mid_ring/status", name="status")

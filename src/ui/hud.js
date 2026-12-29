@@ -1,12 +1,13 @@
 /**
  * 领航员国际空间站 — 科幻 HUD 界面模块
  * - 左下角：红竖条科技感中英文电影标题（呼应 地球.png 视觉风格，不遮挡鼠标操作）
- * - 右下角：视角切换 / 暂停播放 / 景深 / 复位 紧凑操作按钮与快捷键提示
+ * - 右下角：视角切换 / 暂停播放 / 帧率上限 / 景深 / 复位 紧凑操作按钮与快捷键提示
  */
 export function createSciFiHud({
   presets,
   onSelectPreset,
   onTogglePause,
+  onCycleFps,
   onToggleDof,
   onReset,
 }) {
@@ -37,17 +38,17 @@ export function createSciFiHud({
       gap: 3px;
     }
     .hud-title-cn {
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.14em;
       line-height: 1.1;
       color: rgba(244, 249, 255, 0.96);
       text-shadow: 0 2px 14px rgba(45, 130, 255, 0.38), 0 0 2px rgba(0, 0, 0, 0.85);
     }
     .hud-title-en {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
-      letter-spacing: 0.22em;
+      letter-spacing: 0.14em;
       color: rgba(176, 212, 248, 0.88);
       text-transform: uppercase;
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
@@ -56,11 +57,11 @@ export function createSciFiHud({
       margin-top: 2px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-size: 10px;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.12em;
       font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace;
-      color: rgba(114, 198, 255, 0.78);
+      color: rgba(114, 198, 255, 0.82);
     }
     .hud-meta-dot {
       width: 6px;
@@ -69,6 +70,11 @@ export function createSciFiHud({
       background: #47c5ff;
       box-shadow: 0 0 8px rgba(71, 197, 255, 0.95);
       animation: hudPulse 2.4s ease-in-out infinite;
+    }
+    .hud-fps-readout {
+      color: rgba(162, 226, 255, 0.92);
+      padding-left: 4px;
+      border-left: 1px solid rgba(114, 198, 255, 0.28);
     }
     @keyframes hudPulse {
       0%, 100% { opacity: 1; transform: scale(1); }
@@ -91,8 +97,8 @@ export function createSciFiHud({
       display: flex;
       align-items: center;
       flex-wrap: nowrap;
-      gap: 6px;
-      padding: 6px 8px;
+      gap: 5px;
+      padding: 5px 7px;
       border-radius: 10px;
       background: rgba(5, 12, 26, 0.62);
       border: 1px solid rgba(110, 180, 255, 0.24);
@@ -102,19 +108,19 @@ export function createSciFiHud({
     }
     .hud-divider {
       width: 1px;
-      height: 20px;
+      height: 18px;
       background: rgba(120, 185, 255, 0.24);
-      margin: 0 2px;
+      margin: 0 1px;
     }
     .hud-btn {
       appearance: none;
       border: 1px solid rgba(120, 185, 255, 0.22);
       background: rgba(14, 28, 52, 0.56);
       color: rgba(218, 236, 255, 0.92);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
-      letter-spacing: 0.04em;
-      padding: 6px 10px;
+      letter-spacing: 0.03em;
+      padding: 5px 8px;
       border-radius: 6px;
       cursor: pointer;
       display: inline-flex;
@@ -163,10 +169,10 @@ export function createSciFiHud({
       opacity: 0.45;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1080px) {
       .hud-title {
         left: 14px;
-        bottom: 84px;
+        bottom: 90px;
       }
       .hud-title-cn { font-size: 20px; }
       .hud-controls {
@@ -182,7 +188,7 @@ export function createSciFiHud({
   `;
   document.head.appendChild(style);
 
-  // 左下角科技感标题
+  // 左下角科技感标题 + 实时 FPS 遥测
   const titleEl = document.createElement('div');
   titleEl.className = 'hud-title';
   titleEl.innerHTML = `
@@ -193,10 +199,12 @@ export function createSciFiHud({
       <div class="hud-title-meta">
         <span class="hud-meta-dot"></span>
         <span>LOW EARTH ORBIT · 400 KM · UEG 2080</span>
+        <span class="hud-fps-readout" id="hud-fps">-- FPS</span>
       </div>
     </div>
   `;
   document.body.appendChild(titleEl);
+  const fpsReadoutEl = titleEl.querySelector('#hud-fps');
 
   // 右下角操作栏与快捷键提示
   const controlsEl = document.createElement('div');
@@ -224,10 +232,18 @@ export function createSciFiHud({
   const pauseBtn = document.createElement('button');
   pauseBtn.className = 'hud-btn';
   pauseBtn.type = 'button';
-  pauseBtn.title = '暂停/继续自动循环动画 (Space)';
-  pauseBtn.innerHTML = `<span class="hud-kbd">Space</span><span class="lbl">暂停</span>`;
+  pauseBtn.title = '暂停/继续 1-5 自动巡航与场景动画 (Space)';
+  pauseBtn.innerHTML = `<span class="hud-kbd">Space</span><span class="lbl">巡航中·暂停</span>`;
   pauseBtn.addEventListener('click', () => onTogglePause?.());
   rowEl.appendChild(pauseBtn);
+
+  const fpsBtn = document.createElement('button');
+  fpsBtn.className = 'hud-btn';
+  fpsBtn.type = 'button';
+  fpsBtn.title = '切换帧率上限：不限 / 60 / 30 / 24 电影帧率 (F)';
+  fpsBtn.innerHTML = `<span class="hud-kbd">F</span><span class="fps-lbl">不限帧率</span>`;
+  fpsBtn.addEventListener('click', () => onCycleFps?.());
+  rowEl.appendChild(fpsBtn);
 
   const dofBtn = document.createElement('button');
   dofBtn.className = 'hud-btn active';
@@ -240,7 +256,7 @@ export function createSciFiHud({
   const resetBtn = document.createElement('button');
   resetBtn.className = 'hud-btn';
   resetBtn.type = 'button';
-  resetBtn.title = '复位视角并恢复循环 (R)';
+  resetBtn.title = '复位视角并恢复 1-5 自动循环 (R)';
   resetBtn.innerHTML = `<span class="hud-kbd">R</span><span>复位</span>`;
   resetBtn.addEventListener('click', () => onReset?.());
   rowEl.appendChild(resetBtn);
@@ -248,7 +264,7 @@ export function createSciFiHud({
   const hintsEl = document.createElement('div');
   hintsEl.className = 'hud-hints';
   hintsEl.innerHTML =
-    `左键拖拽旋转并暂停<span class="sep">·</span>右键平移<span class="sep">·</span>滚轮缩放<span class="sep">·</span>1–5 切换视角<span class="sep">·</span>Space 播放/暂停`;
+    `默认自动循环 1–5 视角<span class="sep">·</span>左键拖拽暂停<span class="sep">·</span>F 帧率<span class="sep">·</span>D 景深<span class="sep">·</span>Space 播放/暂停<span class="sep">·</span>R 复位`;
 
   controlsEl.appendChild(rowEl);
   controlsEl.appendChild(hintsEl);
@@ -265,8 +281,18 @@ export function createSciFiHud({
       lbl.textContent = reason === 'drag' ? '已暂停·播放' : '播放';
     } else {
       pauseBtn.classList.remove('warn');
-      lbl.textContent = '暂停';
+      lbl.textContent = reason === 'manual_view' ? '恢复巡航' : '暂停';
     }
+  }
+
+  function setFpsCap(cap) {
+    const lbl = fpsBtn.querySelector('.fps-lbl');
+    lbl.textContent = cap === 0 ? '不限帧率' : `${cap} FPS`;
+    fpsBtn.classList.toggle('active', cap !== 0);
+  }
+
+  function setLiveFps(fps) {
+    fpsReadoutEl.textContent = `${Math.round(fps)} FPS`;
   }
 
   function setDofEnabled(enabled) {
@@ -276,6 +302,8 @@ export function createSciFiHud({
   return {
     setActivePreset,
     setPaused,
+    setFpsCap,
+    setLiveFps,
     setDofEnabled,
   };
 }

@@ -59,7 +59,7 @@ export function createCameraSystem(domElement, aspect) {
 
   let transition = null;
 
-  function applyPreset(index, instant = false) {
+  function applyPreset(index, instant = false, duration = 1.45) {
     const preset = CAMERA_PRESETS[index];
     if (!preset) return null;
 
@@ -81,7 +81,7 @@ export function createCameraSystem(domElement, aspect) {
       startFov: camera.fov,
       endFov: preset.fov,
       elapsed: 0,
-      duration: 1.45,
+      duration,
     };
     return preset;
   }

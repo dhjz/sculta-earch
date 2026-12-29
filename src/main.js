@@ -43,7 +43,7 @@ async function init() {
   const deepSpace = createDeepSpace(sunPosition);
   scene.add(deepSpace.group);
 
-  // 真实 NASA 地球（含多层淡蓝科技感大气包围光 + 中国区都市/行星发动机灯光）
+  // 真实 NASA 地球（三层淡蓝科技感大气包围光 + 全球真实夜间路网灯火 + 24 处针尖行星发动机）
   const earth = createGiantEarth(sunDirection, { radius: 148 });
   earth.group.position.set(-178, -124, -405);
   scene.add(earth.group);
@@ -78,34 +78,77 @@ async function init() {
   // 航行闪烁灯组
   const navLights = createNavLights(wheelAssembly, spineAssembly);
 
-  // 动画播放状态：默认自动循环播放；手动拖拽视角时自动暂停，可随时点击按钮或按 Space 恢复
+  // 动画与 1–5 自动无缝巡航状态
   let paused = false;
+  let autoTour = true;
+  let currentPresetIdx = 0;
+  const TOUR_HOLD_SEC = 5.0;      // 每个视角停留展示时长（秒）
+  const TOUR_GLIDE_SEC = 2.6;     // 视角间平滑运镜时长（秒）
+  const TOUR_STEP_SEC = TOUR_HOLD_SEC + TOUR_GLIDE_SEC;
+  // 初始位于视角 1，停留满 TOUR_HOLD_SEC 秒后平滑切往视角 2
+  let tourTimer = TOUR_GLIDE_SEC;
+
+  // 帧率上限控制（0 = 跟随显示器刷新率，可按 F 或点击按钮切换 60 / 30 / 24 电影帧率）
+  const FPS_CAPS = [0, 60, 30, 24];
+  let fpsCapIdx = 0;
+  let minFrameMs = 0;
+  let lastRenderTime = performance.now();
+  let lastSimTime = performance.now();
   let elapsed = 0;
-  let lastTime = performance.now();
+  let fpsFrames = 0;
+  let fpsAccumStart = performance.now();
 
   const hud = createSciFiHud({
     presets: cameraSystem.presets,
     onSelectPreset: (idx) => {
-      cameraSystem.applyPreset(idx);
+      currentPresetIdx = idx;
+      autoTour = false;
+      paused = false;
+      tourTimer = 0;
+      cameraSystem.applyPreset(idx, false, 1.35);
       hud.setActivePreset(idx);
+      hud.setPaused(false, 'manual_view');
     },
     onTogglePause: () => {
-      paused = !paused;
-      hud.setPaused(paused, paused ? 'btn' : '');
+      if (paused) {
+        paused = false;
+        autoTour = true;
+        tourTimer = 0;
+        hud.setPaused(false);
+      } else if (!autoTour) {
+        autoTour = true;
+        tourTimer = 0;
+        hud.setPaused(false);
+      } else {
+        paused = true;
+        hud.setPaused(true, 'btn');
+      }
+    },
+    onCycleFps: () => {
+      fpsCapIdx = (fpsCapIdx + 1) % FPS_CAPS.length;
+      const cap = FPS_CAPS[fpsCapIdx];
+      minFrameMs = cap > 0 ? 1000 / cap : 0;
+      hud.setFpsCap(cap);
     },
     onToggleDof: () => {
       hud.setDofEnabled(pipeline.toggleDof());
     },
     onReset: () => {
       paused = false;
+      autoTour = true;
+      currentPresetIdx = 0;
+      tourTimer = 0;
       hud.setPaused(false);
-      cameraSystem.applyPreset(0);
       hud.setActivePreset(0);
+      cameraSystem.applyPreset(0, false, 1.45);
     },
   });
+  hud.setPaused(false);
+  hud.setFpsCap(0);
 
-  // 手动拖动视角时自动暂停循环动画，方便仔细端详任意角度
+  // 手动拖动视角时自动暂停循环与运镜巡航，方便仔细端详任意角度
   cameraSystem.controls.addEventListener('start', () => {
+    autoTour = false;
     if (!paused) {
       paused = true;
       hud.setPaused(true, 'drag');
@@ -163,24 +206,44 @@ async function init() {
     console.error('[NavigationPlatform] 加载空间站 GLB 资产失败:', err);
   }
 
-  // 键盘快捷键：1-5 视角切换，R 复位并恢复循环，Space 暂停/继续，D 开关景深
+  // 键盘快捷键：1-5 切换视角，R 复位并恢复巡航，Space 暂停/恢复巡航，F 切换帧率上限，D 开关景深
   window.addEventListener('keydown', (e) => {
     const tag = e.target?.tagName?.toLowerCase();
     if (tag === 'input' || tag === 'textarea') return;
 
     if (e.key >= '1' && e.key <= '5') {
       const idx = Number(e.key) - 1;
-      cameraSystem.applyPreset(idx);
+      currentPresetIdx = idx;
+      autoTour = false;
+      paused = false;
+      tourTimer = 0;
+      cameraSystem.applyPreset(idx, false, 1.35);
       hud.setActivePreset(idx);
+      hud.setPaused(false, 'manual_view');
     } else if (e.key === 'r' || e.key === 'R') {
       paused = false;
+      autoTour = true;
+      currentPresetIdx = 0;
+      tourTimer = 0;
       hud.setPaused(false);
-      cameraSystem.applyPreset(0);
       hud.setActivePreset(0);
+      cameraSystem.applyPreset(0, false, 1.45);
     } else if (e.code === 'Space') {
       e.preventDefault();
-      paused = !paused;
-      hud.setPaused(paused, paused ? 'key' : '');
+      if (paused || !autoTour) {
+        paused = false;
+        autoTour = true;
+        tourTimer = 0;
+        hud.setPaused(false);
+      } else {
+        paused = true;
+        hud.setPaused(true, 'key');
+      }
+    } else if (e.key === 'f' || e.key === 'F') {
+      fpsCapIdx = (fpsCapIdx + 1) % FPS_CAPS.length;
+      const cap = FPS_CAPS[fpsCapIdx];
+      minFrameMs = cap > 0 ? 1000 / cap : 0;
+      hud.setFpsCap(cap);
     } else if (e.key === 'd' || e.key === 'D') {
       hud.setDofEnabled(pipeline.toggleDof());
     }
@@ -195,15 +258,42 @@ async function init() {
 
   function animate(now) {
     requestAnimationFrame(animate);
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
+
+    // 帧率限制（设置 60 / 30 / 24 时跳过多余帧）
+    if (minFrameMs > 0 && now - lastRenderTime < minFrameMs - 0.5) {
+      return;
+    }
+    lastRenderTime = now;
+
+    const dt = Math.min((now - lastSimTime) / 1000, 0.05);
+    lastSimTime = now;
+
+    // 实时 FPS 统计（每 0.5 秒刷新一次）
+    fpsFrames++;
+    if (now - fpsAccumStart >= 500) {
+      hud.setLiveFps((fpsFrames * 1000) / (now - fpsAccumStart));
+      fpsFrames = 0;
+      fpsAccumStart = now;
+    }
 
     if (!paused) {
       elapsed += dt;
+
+      // 默认 1 -> 2 -> 3 -> 4 -> 5 -> 1 无缝平滑自动巡航
+      if (autoTour) {
+        tourTimer += dt;
+        if (tourTimer >= TOUR_STEP_SEC) {
+          tourTimer = 0;
+          currentPresetIdx = (currentPresetIdx + 1) % cameraSystem.presets.length;
+          cameraSystem.applyPreset(currentPresetIdx, false, TOUR_GLIDE_SEC);
+          hud.setActivePreset(currentPresetIdx);
+        }
+      }
+
       // 巨环优雅缓慢旋转（人工离心重力）
       wheelAssembly.rotation.y += dt * 0.095;
 
-      // 空间站整体轻微失重飘浮呼吸与姿态微摆（连续周期循环）
+      // 空间站整体轻微失重飘浮呼吸与姿态微摆
       stationRoot.position.set(
         baseStationPos.x + Math.sin(elapsed * 0.22) * 0.45,
         baseStationPos.y + Math.sin(elapsed * 0.31 + 0.6) * 0.6,
